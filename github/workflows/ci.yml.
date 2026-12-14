@@ -1,0 +1,26 @@
+name: SRE CI Pipeline
+
+# متى يشتغل البايبلاين؟ مع كل رفع (Push) لفرع main
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. سحب الكود من المستودع
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 2. بناء صورة Docker للتأكد إن الـ Dockerfile سليم وما فيه أخطاء
+    - name: Build Docker image
+      run: docker build -t sre-healthcheck-lab:test .
+
+    # 3. تشغيل الحاوية في الخلفية واختبار مسار الصحة /health
+    - name: Run container and test health endpoint
+      run: |
+        docker run -d -p 5000:5000 --name test-app sre-healthcheck-lab:test
+        sleep 3
+        curl --fail http://localhost:5000/health
